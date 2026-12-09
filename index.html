@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Migrating from vmWare to KubeVirt</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; }
+        #hostInfo { font-size: 1.5em; color: #2c3e50; margin-bottom: 10px; font-weight: bold; }
+        #clock { font-size: 2em; margin-bottom: 20px; }
+        img { max-width: 600px; border: 2px solid #333; height: 400px; }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px;
+            border: 1px solid #ccc;
+            background: #fff;
+            border-radius: 50%; /* Makes buttons circular */
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:hover { background-color: #e0e0e0; }
+    </style>
+</head>
+<body>
+
+    <h1>Migrating from vmWare to KubeVirt</h1>
+    <div id="hostInfo">Loading server info...</div>
+    <div id="clock">Local System time: Loading...</div>
+    <img id="demoImage" src="image1.jpg" alt="Demo Sequence">
+
+<!-- Add this button section below your image -->
+<div class="controls">
+    <button onclick="prevImage()">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </button>
+    <button onclick="pauseSlideshow()">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+    </button>
+    <button onclick="resumeSlideshow()">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button onclick="nextImage()">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+    </button>
+</div>
+
+<script>
+    const images = ["image1.jpg", "image2.jpg", "image3.jpg", "image4.jpg"];
+    let currentIndex = 0;
+    let secondsElapsed = 0;
+    let isPaused = false;
+
+    // --- Manual Control Functions ---
+    function nextImage() {
+        currentIndex = (currentIndex + 1) % images.length;
+        updateImageDisplay();
+    }
+
+    function prevImage() {
+        // Adding + images.length ensures index never goes negative
+        currentIndex = (currentIndex - 1 + images.length) % images.length;
+        updateImageDisplay();
+    }
+
+    function updateImageDisplay() {
+        const img = document.getElementById('demoImage');
+        img.src = images[currentIndex] + "?t=" + new Date().getTime();
+    }
+
+    function pauseSlideshow() { isPaused = true; }
+    function resumeSlideshow() { isPaused = false; }
+
+    // --- Initialization & Loop ---
+    // Fetch Host Info once on load
+    fetch('/api/info')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('hostInfo').innerText = `Server: ${data.hostname} (${data.ip})`;
+        });
+
+    async function updateUI() {
+        // 1. Always update the time
+        try {
+            const response = await fetch('/api/time');
+            const data = await response.json();
+            document.getElementById('clock').innerText = "Local System time: " + data.time;
+        } catch (e) { console.error("Time fetch failed"); }
+
+        // 2. Handle automatic image rotation
+        if (!isPaused && secondsElapsed % 5 === 0) {
+            nextImage(); // Reuse the nextImage logic
+        }
+        secondsElapsed++;
+    }
+
+    setInterval(updateUI, 1000);
+    updateUI();
+</script>
+
+    
+</body>
+</html>
